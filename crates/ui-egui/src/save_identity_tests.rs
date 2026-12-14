@@ -40,7 +40,7 @@ fn identity(app: &PhotocraftApp) -> (String, Option<String>, u64, u64) {
 fn save_settings_share_only_the_open_documents_native_cache() {
     let mut app = app();
     let first = app.save_settings().io_options().pcraft_cache.unwrap();
-    assert_eq!(first, app.session.active().unwrap().pcraft_cache);
+    assert_eq!(Some(&first), app.session.pcraft_cache(app.session.active().unwrap().doc.id));
     assert_eq!(first, app.save_settings().io_options().pcraft_cache.unwrap());
     app.run("file.new", json!({"width": 2, "height": 2})).unwrap();
     assert_ne!(first, app.save_settings().io_options().pcraft_cache.unwrap());
@@ -95,7 +95,7 @@ fn failed_encode_or_write_keeps_the_previous_name_path_and_dirty_state() {
         assert!(app.save_automation(Some("after.psd".into())).is_ok());
         app.run("layer.new.layer", json!({})).unwrap();
         let before = identity(&app);
-        app.services.automation_write = Some(Box::new(|_, _| Err("denied".into())));
+        app.services.automation_write = Some(Box::new(|_, _| Err(photocraft_engine::EngineError::Other("denied".into()))));
         assert!(app.save_automation(Some("another.psd".into())).is_err());
         assert_eq!(identity(&app), before);
         app.services.export = Some(Box::new(|_, _, _| Err("cannot encode".into())));

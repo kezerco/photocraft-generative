@@ -6,6 +6,7 @@ use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, ParamDialog, ParamLayout, ParamResult};
 use craft::ui::runtime::env::Label;
 use photocraft_doc::DocId;
+use photocraft_engine::{EngineError, Result as EngineResult};
 use serde_json::{Value, json};
 
 use crate::{PhotocraftApp, dialogs::params, filter_dialog};
@@ -22,10 +23,10 @@ fn document(value: &Value) -> Option<DocId> {
     value.as_u64().map(DocId)
 }
 
-pub(crate) fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
-    let (width, height, price) = photocraft_engine::generative_cmds::estimated_cost(&app.session).map_err(|e| e.to_string())?;
-    let doc = app.session.active().ok_or("no active document")?.doc.id;
-    let spec = photocraft_engine::commands::find(COMMAND).ok_or("Generative Fill is unavailable")?;
+pub(crate) fn open(app: &mut PhotocraftApp) -> EngineResult<DialogId> {
+    let (width, height, price) = photocraft_engine::generative_cmds::estimated_cost(&app.session)?;
+    let doc = app.session.active().ok_or(EngineError::NoDocument)?.doc.id;
+    let spec = photocraft_engine::commands::find(COMMAND).ok_or_else(|| EngineError::Other("Generative Fill is unavailable".into()))?;
     let mut rows = filter_dialog::params(app, COMMAND, spec.params);
     for row in &mut rows {
         match row.key.as_str() {
