@@ -552,6 +552,16 @@ fn no_document(message: &str) -> EngineError {
 
 fn invoke_document_command(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<EngineResult<Value>> {
     match id {
+        "edit.generativeFill" if params.as_object().is_none_or(|o| o.is_empty()) => {
+            #[cfg(not(target_arch = "wasm32"))]
+            let result = crate::generative_key_ui::open(app).map(dialog_reply);
+            #[cfg(target_arch = "wasm32")]
+            let result = Err(EngineError::Automation {
+                code: AutomationErrorCode::CommandDisabled,
+                message: "Generative Fill is not available in the web build".into(),
+            });
+            Some(result)
+        }
         // The menu opens Rename Layers for a multi-selection and renames a single layer in place (#11828).
         "layer.renameLayer" if params.get("name").is_none() => Some((|| {
             if params.get("layer").is_none()
@@ -692,14 +702,6 @@ fn invoke_unguarded_typed(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str
                 return Err(disabled(why));
             }
             Ok(dialog_reply(crate::stroke_ui::open(app)))
-        }
-        "edit.generativeFill" if params.as_object().is_none_or(|o| o.is_empty()) => {
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                crate::generative_key_ui::open(app).map(dialog_reply)
-            }
-            #[cfg(target_arch = "wasm32")]
-            Err(disabled("Generative Fill is not available in the web build".into()))
         }
         // Layer › New › Group… / Group from Layers… (and the Layers panel's menu, ⌥-click on its
         // New Group button): Photoshop's New Group dialog. Explicit params run the engine directly,
